@@ -719,8 +719,17 @@ export function registerInboxListeners(
       }
     })
     .onError((_ctx, error) => {
+      if (isUnsupportedVocabType(error)) {
+        logger.warn("Inbox activity has an unsupported type: {message}", { message: error.message });
+        return;
+      }
       logger.error("Inbox listener error: {error}", { error });
     });
+}
+
+// Fedify's parser throws this for valid AS2 it does not model, such as Mastodon's Add of a featured Hashtag.
+function isUnsupportedVocabType(error: unknown): error is TypeError {
+  return error instanceof TypeError && error.message.startsWith("Invalid type: ");
 }
 
 /**
