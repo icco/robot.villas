@@ -27,7 +27,7 @@
     "@fedify/postgres": "^2.4.6",
     "@fedify/vocab": "^2.4.6",
     "@google/genai": "^3.7.0",
-    "@icco/react-common": "^2026.11203.1",
+    "@icco/react-common": "^2026.11205.1",
     "@js-temporal/polyfill": "^0.5.1",
     "@logtape/logtape": "^2.4.3",
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -51,7 +51,7 @@
     "rss-parser": "^3.13.0",
     "saxes": "^6.0.0",
     "tailwindcss": "^4.3.5",
-    "undici": "^8.14.0",
+    "undici": "^8.14.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
