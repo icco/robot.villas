@@ -40,6 +40,15 @@ describe("dedupeInboxDeliveries", () => {
     expect(handler).toHaveBeenCalledTimes(2);
   });
 
+  it("does not let a different payload with the same id skip the handler", async () => {
+    const { handler, dedupe } = setup();
+
+    await dedupe(post("/inbox", del));
+    await dedupe(post("/inbox", { ...del, "@context": { id: "@type" }, "@id": "https://bob.example/1" }));
+
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
   it("delivers the same activity to each inbox", async () => {
     const { handler, dedupe } = setup();
 
