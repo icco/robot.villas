@@ -1,6 +1,7 @@
 import { fedifyWith, integrateFederation } from "@fedify/next";
 import { NextResponse } from "next/server";
 import { getGlobals } from "@/lib/globals";
+import { dedupeInboxDeliveries } from "@/lib/inbox-dedupe";
 import { isForeignAnnounce } from "@/lib/inbox-filter";
 import { cacheResponses } from "@/lib/response-cache";
 
@@ -20,12 +21,17 @@ const POST_CACHE_TTL_MS = 60 * 60 * 1000;
 const POST_CACHE_CONTROL = "public, max-age=300";
 // Matches Mastodon's actor documents.
 const ACTOR_CACHE_CONTROL = "public, max-age=180";
+const INBOX_DEDUPE_MAX = 10_000;
+const INBOX_DEDUPE_TTL_MS = 60 * 60 * 1000;
 
 function getHandlers() {
   if (!handlers) {
     const { federation, config, responseStore } = getGlobals();
     const fedifyHandler = fedifyWith(federation)();
-    const fedify = async (request: Request) => (await fedifyHandler(request)) as Response;
+    const fedify = dedupeInboxDeliveries(async (request: Request) => (await fedifyHandler(request)) as Response, {
+      max: INBOX_DEDUPE_MAX,
+      ttlMs: INBOX_DEDUPE_TTL_MS,
+    });
     handlers = {
       federation: cacheResponses(fedify, {
         store: responseStore,
