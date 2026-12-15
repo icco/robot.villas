@@ -250,7 +250,7 @@ export async function resolveHashtags(
   } catch (e) {
     const cooldown = cooldownFor(e);
     if (cooldown) {
-      geminiCooldownUntil = Date.now() + cooldown.ms;
+      geminiCooldownUntil = Math.max(geminiCooldownUntil, Date.now() + cooldown.ms);
       logger.warn("Gemini {reason}; skipping hashtag fill until {until}: {error}", {
         reason: cooldown.reason,
         until: new Date(geminiCooldownUntil).toISOString(),

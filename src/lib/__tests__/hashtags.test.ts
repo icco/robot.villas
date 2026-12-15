@@ -233,6 +233,17 @@ describe("resolveHashtags Gemini cooldown", () => {
     expect(mockGenerateContent).toHaveBeenCalledTimes(2);
   });
 
+  it("does not let a later 429 shorten a budget cooldown", async () => {
+    mockGenerateContent.mockRejectedValueOnce(budgetError());
+    mockGenerateContent.mockRejectedValueOnce(new FakeApiError("{}", 429));
+    await Promise.all([callOnce(), callOnce()]);
+    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(10 * 60 * 1000);
+    await callOnce();
+    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps calling Gemini after other errors", async () => {
     mockGenerateContent.mockRejectedValue(new FakeApiError('{"error":{"message":"boom"}}', 500));
     await callOnce();
