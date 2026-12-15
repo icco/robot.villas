@@ -27,7 +27,7 @@
     "@fedify/postgres": "^2.4.6",
     "@fedify/vocab": "^2.4.6",
     "@google/genai": "^3.9.0",
-    "@icco/react-common": "^2026.11207.1",
+    "@icco/react-common": "^2026.11214.1",
     "@js-temporal/polyfill": "^0.5.1",
     "@logtape/logtape": "^2.4.3",
     "@modelcontextprotocol/sdk": "^1.32.2",
