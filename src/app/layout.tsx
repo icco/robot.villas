@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Roboto, Roboto_Mono } from "next/font/google";
 import { ChartColumn, Info, List, Radio, Tag } from "lucide-react";
 import { Footer } from "@icco/react-common/Footer";
@@ -45,7 +46,9 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // The nonce CSP in src/proxy.ts only reaches per-request renders.
+  await connection();
   const domain = getDomain();
 
   return (

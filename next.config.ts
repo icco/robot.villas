@@ -1,20 +1,7 @@
 import type { NextConfig } from "next";
-
-const REPORT_URI = "https://reportd.natwelch.com/report/robot-villas";
+import { REPORT_URI } from "./src/lib/reporting";
 
 const securityHeaders = [
-  {
-    key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' https: data:",
-      "connect-src 'self' https://reportd.natwelch.com https://mastodon.social",
-      "frame-ancestors 'none'",
-      `report-uri ${REPORT_URI}`,
-    ].join("; "),
-  },
   {
     key: "Referrer-Policy",
     value: "strict-origin-when-cross-origin",

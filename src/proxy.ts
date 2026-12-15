@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getGlobals } from "@/lib/globals";
 import { dedupeInboxDeliveries } from "@/lib/inbox-dedupe";
 import { isForeignAnnounce } from "@/lib/inbox-filter";
+import { REPORT_URI } from "@/lib/reporting";
 import { cacheResponses } from "@/lib/response-cache";
 
 type Handler = (request: Request) => unknown;
@@ -12,6 +13,46 @@ let handlers: { federation: (request: Request) => Promise<Response>; direct: Han
 // well-known NodeInfo paths, but WebFinger and NodeInfo clients commonly send
 // `Accept: */*` or `application/json`.
 const DIRECT_PATHS = new Set(["/.well-known/webfinger", "/nodeinfo/2.1"]);
+const FEDERATION_PATHS = new Set([...DIRECT_PATHS, "/.well-known/nodeinfo", "/.well-known/x-nodeinfo2"]);
+const FEDERATION_TYPE = /application\/((jrd|activity|ld)\+json|xrd\+xml)/;
+
+const isDevelopment = process.env.NODE_ENV === "development";
+
+function contentSecurityPolicy(nonce: string): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' https: data:",
+    "font-src 'self'",
+    `connect-src 'self' https://reportd.natwelch.com https://mastodon.social${isDevelopment ? " ws: wss:" : ""}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    `report-uri ${REPORT_URI}`,
+  ].join("; ");
+}
+
+function isFederationRequest(request: Request, pathname: string): boolean {
+  return (
+    FEDERATION_PATHS.has(pathname) ||
+    FEDERATION_TYPE.test(request.headers.get("accept") ?? "") ||
+    FEDERATION_TYPE.test(request.headers.get("content-type") ?? "")
+  );
+}
+
+function withContentSecurityPolicy(request: Request): NextResponse {
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const csp = contentSecurityPolicy(nonce);
+  // Next.js reads the nonce from the request CSP header and adds it to its own scripts.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
+}
 
 const POST_PATH = /^\/users\/([^/]+)\/posts\/\d+$/;
 const ACTOR_PATH = /^\/users\/[^/]+$/;
@@ -50,6 +91,9 @@ function getHandlers() {
 
 export default async function proxy(request: Request) {
   const { pathname } = new URL(request.url);
+  if (!isFederationRequest(request, pathname)) {
+    return withContentSecurityPolicy(request);
+  }
   if (DIRECT_PATHS.has(pathname)) {
     return request.method === "GET" || request.method === "HEAD"
       ? getHandlers().direct(request)
@@ -95,5 +139,12 @@ export const config = {
     { source: "/.well-known/webfinger" },
     { source: "/.well-known/x-nodeinfo2" },
     { source: "/nodeinfo/2.1" },
+    {
+      source: "/((?!_next/static/|_next/image$|_next/image/|icon$|healthcheck$|readyz$|mcp$).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
   ],
 };
