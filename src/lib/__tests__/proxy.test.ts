@@ -79,6 +79,7 @@ describe("proxy", () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toMatch(/http:/);
     expect(second.headers.get("Content-Security-Policy")).not.toBe(csp);
+    expect(first.headers.get("x-middleware-request-content-security-policy")).toBe(csp);
   });
 
   it("leaves federation responses to Fedify", async () => {
