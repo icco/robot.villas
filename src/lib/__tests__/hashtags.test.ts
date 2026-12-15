@@ -23,6 +23,7 @@ import {
   hashtagsForNoteBody,
   mergeHashtagCandidates,
   normalizeHashtagLabel,
+  resetGeminiCooldown,
   resolveHashtags,
 } from "../hashtags";
 import { MAX_TAG_LEN, type BotConfig } from "../config";
@@ -160,5 +161,95 @@ describe("resolveHashtags", () => {
     mockConstructor.mockClear();
     await resolveHashtags(makeEntry({ title: "T" }), "my_bot", baseBot, { geminiApiKey: "k" });
     expect(mockConstructor).toHaveBeenCalledWith(expect.objectContaining({ apiVersion: "v1beta" }));
+  });
+});
+
+class FakeApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+const budgetError = () =>
+  new FakeApiError(
+    JSON.stringify({
+      error: {
+        message: "Budget has been exceeded! Key=alice Current cost: 29.26, Max budget: 20.0",
+        type: "budget_exceeded",
+        param: null,
+        code: "400",
+      },
+    }),
+    422,
+  );
+
+describe("resolveHashtags Gemini cooldown", () => {
+  const callOnce = () =>
+    resolveHashtags(makeEntry({ title: "T" }), "my_bot", { ...baseBot, default_hashtags: ["D"] }, {
+      geminiApiKey: "k",
+    });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    resetGeminiCooldown();
+    mockGenerateContent.mockReset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    resetGeminiCooldown();
+    mockGenerateContent.mockReset();
+    mockGenerateContent.mockRejectedValue(new Error("mock: no real API calls in tests"));
+  });
+
+  it("stops calling Gemini after budget_exceeded and resumes after an hour", async () => {
+    mockGenerateContent.mockRejectedValue(budgetError());
+    expect(await callOnce()).toEqual(["D"]);
+    expect(await callOnce()).toEqual(["D"]);
+    expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(59 * 60 * 1000);
+    await callOnce();
+    expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(2 * 60 * 1000);
+    mockGenerateContent.mockResolvedValue({ text: '{"tags":["Tech","News"]}' });
+    expect(await callOnce()).toEqual(["D", "Tech", "News"]);
+    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses a shorter cooldown for 429", async () => {
+    mockGenerateContent.mockRejectedValue(new FakeApiError('{"error":{"message":"slow down"}}', 429));
+    await callOnce();
+    await callOnce();
+    expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(5 * 60 * 1000 + 1);
+    await callOnce();
+    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not let a later 429 shorten a budget cooldown", async () => {
+    mockGenerateContent.mockRejectedValueOnce(budgetError());
+    mockGenerateContent.mockRejectedValueOnce(new FakeApiError("{}", 429));
+    await Promise.all([callOnce(), callOnce()]);
+    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(10 * 60 * 1000);
+    await callOnce();
+    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps calling Gemini after other errors", async () => {
+    mockGenerateContent.mockRejectedValue(new FakeApiError('{"error":{"message":"boom"}}', 500));
+    await callOnce();
+    mockGenerateContent.mockRejectedValue(new Error("network down"));
+    await callOnce();
+    await callOnce();
+    expect(mockGenerateContent).toHaveBeenCalledTimes(3);
   });
 });
