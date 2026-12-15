@@ -67,4 +67,23 @@ describe("proxy", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("public, max-age=180");
   });
+
+  it("sends a per-request nonce CSP for page requests", async () => {
+    const first = (await proxy(get("/", "text/html"))) as Response;
+    const second = (await proxy(get("/", "text/html"))) as Response;
+    const csp = first.headers.get("Content-Security-Policy") ?? "";
+    const scriptSrc = /script-src ([^;]+)/.exec(csp)?.[1] ?? "";
+
+    expect(scriptSrc).toMatch(/'nonce-[^']+' 'strict-dynamic'/);
+    expect(scriptSrc).not.toMatch(/unsafe-inline|unsafe-eval/);
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).not.toMatch(/http:/);
+    expect(second.headers.get("Content-Security-Policy")).not.toBe(csp);
+  });
+
+  it("leaves federation responses to Fedify", async () => {
+    const response = (await proxy(get("/users/alice", AP))) as Response;
+
+    expect(response.headers.get("Content-Security-Policy")).toBeNull();
+  });
 });
