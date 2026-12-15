@@ -140,7 +140,7 @@ export const config = {
     { source: "/.well-known/x-nodeinfo2" },
     { source: "/nodeinfo/2.1" },
     {
-      source: "/((?!_next/static/|_next/image$|_next/image/|favicon\\.ico$|icon$|healthcheck$|readyz$|mcp$).*)",
+      source: "/((?!_next/static/|_next/image$|_next/image/|icon$|healthcheck$|readyz$|mcp$).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },
