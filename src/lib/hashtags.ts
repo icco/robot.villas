@@ -8,6 +8,28 @@ const logger = getLogger(["robot-villas", "hashtags"]);
 /** Max hashtags per note (stored and rendered). */
 export const MAX_TAGS = 3;
 const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash-lite";
+const BUDGET_COOLDOWN_MS = 60 * 60 * 1000;
+const RATE_LIMIT_COOLDOWN_MS = 5 * 60 * 1000;
+
+let geminiCooldownUntil = 0;
+
+export function resetGeminiCooldown(): void {
+  geminiCooldownUntil = 0;
+}
+
+/** LiteLLM rejects over-budget keys with 422 `budget_exceeded`; @google/genai's ApiError carries the body in `message`. */
+function cooldownFor(e: unknown): { ms: number; reason: string } | null {
+  if (!(e instanceof Error) || !("status" in e) || typeof e.status !== "number") {
+    return null;
+  }
+  if (e.message.includes("budget_exceeded")) {
+    return { ms: BUDGET_COOLDOWN_MS, reason: "budget_exceeded" };
+  }
+  if (e.status === 429) {
+    return { ms: RATE_LIMIT_COOLDOWN_MS, reason: "rate_limited" };
+  }
+  return null;
+}
 
 /**
  * Normalizes a candidate label to a Mastodon-safe hashtag token (no leading #).
@@ -208,6 +230,11 @@ export async function resolveHashtags(
     return pool;
   }
 
+  if (Date.now() < geminiCooldownUntil) {
+    logger.debug("Skipping Gemini hashtag fill during cooldown");
+    return pool;
+  }
+
   try {
     const more = await geminiSuggestMissingTags({
       need,
@@ -221,7 +248,17 @@ export async function resolveHashtags(
     });
     return mergeHashtagCandidates([...pool, ...more], MAX_TAGS);
   } catch (e) {
-    logger.warn("Gemini hashtag fill failed: {error}", { error: e });
+    const cooldown = cooldownFor(e);
+    if (cooldown) {
+      geminiCooldownUntil = Date.now() + cooldown.ms;
+      logger.warn("Gemini {reason}; skipping hashtag fill until {until}: {error}", {
+        reason: cooldown.reason,
+        until: new Date(geminiCooldownUntil).toISOString(),
+        error: e,
+      });
+    } else {
+      logger.warn("Gemini hashtag fill failed: {error}", { error: e });
+    }
   }
 
   return pool;
