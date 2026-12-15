@@ -86,4 +86,11 @@ describe("proxy", () => {
 
     expect(response.headers.get("Content-Security-Policy")).toBeNull();
   });
+
+  it.each(["/users/alice", "/about"])("answers HTML-preferring federation requests for %s without falling through to Next.js", async (path) => {
+    const response = (await proxy(get(path, `text/html, ${AP};q=0.9`))) as Response;
+
+    expect(response.headers.get("x-middleware-next")).toBeNull();
+    expect(response.headers.get("Content-Type")).not.toMatch(/html/);
+  });
 });
