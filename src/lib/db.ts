@@ -334,6 +334,24 @@ export async function getEntryById(
   return rows[0] ?? null;
 }
 
+/** A live entry with its stored feed body (null when none was captured). */
+export async function getEntryWithBody(db: Db, entryId: number): Promise<(FeedEntry & {
+  content: string | null;
+  contentUpdatedAt: Date | null;
+}) | null> {
+  const rows = await db
+    .select({
+      ...TAG_ENTRY_FIELDS,
+      content: schema.feedEntryBodies.content,
+      contentUpdatedAt: schema.feedEntryBodies.updatedAt,
+    })
+    .from(schema.feedEntries)
+    .leftJoin(schema.feedEntryBodies, eq(schema.feedEntryBodies.entryId, schema.feedEntries.id))
+    .where(and(eq(schema.feedEntries.id, entryId), isNull(schema.feedEntries.deletedAt)))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 /** Includes soft-deleted rows so object requests can answer 410 instead of 404. */
 export async function getEntryForDispatch(db: Db, botUsername: string, entryId: number) {
   const rows = await db.select().from(schema.feedEntries)
@@ -490,6 +508,40 @@ export async function searchEntries(
     ))
     .orderBy(...ENTRY_ORDER)
     .limit(limit);
+}
+
+/** Live posts from `botUsernames`, newest first, optionally filtered by hashtag or title/hashtag search. */
+export async function getEntriesForBots(
+  db: Db,
+  botUsernames: string[],
+  filter: { tag?: string; query?: string },
+  limit: number,
+  offset: number,
+): Promise<FeedEntry[]> {
+  if (botUsernames.length === 0) {
+    return [];
+  }
+  const pattern = filter.query ? `%${escapeLike(filter.query)}%` : null;
+  return db
+    .select(TAG_ENTRY_FIELDS)
+    .from(schema.feedEntries)
+    .where(and(
+      inArray(schema.feedEntries.botUsername, botUsernames),
+      isNull(schema.feedEntries.deletedAt),
+      filter.tag ? tagFilter(filter.tag) : undefined,
+      pattern
+        ? or(
+          sql`${schema.feedEntries.title} ILIKE ${pattern}`,
+          sql`EXISTS (
+            SELECT 1 FROM jsonb_array_elements_text(${schema.feedEntries.hashtags}) AS t(v)
+            WHERE t.v ILIKE ${pattern}
+          )`,
+        )
+        : undefined,
+    ))
+    .orderBy(...ENTRY_ORDER)
+    .limit(limit)
+    .offset(offset);
 }
 
 export async function countAllEntries(db: Db): Promise<number> {
