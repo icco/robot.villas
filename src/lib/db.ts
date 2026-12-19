@@ -149,6 +149,8 @@ export async function upsertEntryBodies(
       ON entry.bot_username = ${botUsername}
       AND entry.guid = incoming.guid
       AND entry.deleted_at IS NULL
+    LEFT JOIN ${schema.feedEntryBodies} AS stored ON stored.entry_id = entry.id
+    WHERE stored.content IS DISTINCT FROM incoming.content
     ON CONFLICT (entry_id) DO UPDATE
       SET content = excluded.content, updated_at = now()
       WHERE ${schema.feedEntryBodies}.content IS DISTINCT FROM excluded.content
