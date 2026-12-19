@@ -508,6 +508,40 @@ export async function searchEntries(
     .limit(limit);
 }
 
+/** Live posts from `botUsernames`, newest first, optionally filtered by hashtag or title/hashtag search. */
+export async function getEntriesForBots(
+  db: Db,
+  botUsernames: string[],
+  filter: { tag?: string; query?: string },
+  limit: number,
+  offset: number,
+): Promise<FeedEntry[]> {
+  if (botUsernames.length === 0) {
+    return [];
+  }
+  const pattern = filter.query ? `%${escapeLike(filter.query)}%` : null;
+  return db
+    .select(TAG_ENTRY_FIELDS)
+    .from(schema.feedEntries)
+    .where(and(
+      inArray(schema.feedEntries.botUsername, botUsernames),
+      isNull(schema.feedEntries.deletedAt),
+      filter.tag ? tagFilter(filter.tag) : undefined,
+      pattern
+        ? or(
+          sql`${schema.feedEntries.title} ILIKE ${pattern}`,
+          sql`EXISTS (
+            SELECT 1 FROM jsonb_array_elements_text(${schema.feedEntries.hashtags}) AS t(v)
+            WHERE t.v ILIKE ${pattern}
+          )`,
+        )
+        : undefined,
+    ))
+    .orderBy(...ENTRY_ORDER)
+    .limit(limit)
+    .offset(offset);
+}
+
 export async function countAllEntries(db: Db): Promise<number> {
   const rows = await db
     .select({ value: count() })

@@ -94,5 +94,6 @@ describe("mcp", () => {
     const out = parse(await client.callTool({ name: "get_post", arguments: { id: 7 } }));
     expect(out).toMatchObject({ id: 7, content: "<p>Hello</p>", content_updated_at: "2026-01-03T00:00:00.000Z" });
     expect((await client.callTool({ name: "get_post", arguments: { id: 8 } })).isError).toBe(true);
+    expect((await client.callTool({ name: "get_post", arguments: { id: 2147483648 } })).isError).toBe(true);
   });
 });

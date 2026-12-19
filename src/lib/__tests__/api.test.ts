@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { parseConfig } from "../config";
-import { getAllEntries, getEntriesByTag, getEntryWithBody, searchEntries } from "../db";
+import { getEntriesForBots, getEntryWithBody } from "../db";
 import { nextPagePath, parsePage } from "../api";
 import { GET as getBots } from "@/app/api/v1/bots/route";
 import { GET as getBot } from "@/app/api/v1/bots/[username]/route";
@@ -22,9 +22,7 @@ const entry = {
 vi.mock("../db", () => ({
   countEntries: vi.fn(async () => 3),
   getEntriesPage: vi.fn(async () => [entry]),
-  getAllEntries: vi.fn(async () => [entry]),
-  getEntriesByTag: vi.fn(async () => [entry]),
-  searchEntries: vi.fn(async () => [entry]),
+  getEntriesForBots: vi.fn(async () => [entry]),
   getEntryWithBody: vi.fn(),
 }));
 
@@ -90,16 +88,15 @@ describe("api routes", () => {
     });
   });
 
-  it("filters posts by tag or query", async () => {
+  it("filters configured bots' posts by tag or query", async () => {
     await getPosts(req("/api/v1/posts?tag=%23Rust&offset=20"));
-    expect(getEntriesByTag).toHaveBeenCalledWith({}, "Rust", 20, 20);
-    const searched = await (await getPosts(req("/api/v1/posts?q=hello&limit=5"))).json();
-    expect(searched.next).toBeNull();
-    expect(searchEntries).toHaveBeenCalledWith({}, "hello", 5);
-    await getPosts(req("/api/v1/posts"));
-    expect(getAllEntries).toHaveBeenCalledWith({}, 20, 0);
+    expect(getEntriesForBots).toHaveBeenCalledWith({}, ["alice", "bob"], { tag: "Rust", query: undefined }, 20, 20);
+    const searched = await (await getPosts(req("/api/v1/posts?q=hello&limit=1&offset=3"))).json();
+    expect(searched.next).toBe("/api/v1/posts?q=hello&limit=1&offset=4");
+    expect(getEntriesForBots).toHaveBeenCalledWith({}, ["alice", "bob"], { tag: undefined, query: "hello" }, 1, 3);
+    await getPosts(req("/api/v1/posts?q=&tag="));
+    expect(getEntriesForBots).toHaveBeenLastCalledWith({}, ["alice", "bob"], { tag: undefined, query: undefined }, 20, 0);
     expect((await getPosts(req("/api/v1/posts?q=a&tag=b"))).status).toBe(400);
-    expect((await getPosts(req("/api/v1/posts?q=a&offset=5"))).status).toBe(400);
     expect((await getPosts(req("/api/v1/posts?limit=500"))).status).toBe(400);
   });
 
@@ -111,7 +108,12 @@ describe("api routes", () => {
   });
 
   it("404s on malformed, missing, and removed-bot posts", async () => {
-    expect((await getPost(req("/api/v1/posts/x"), params({ id: "x" }))).status).toBe(404);
+    for (const id of ["x", "0", "2147483648"]) {
+      expect((await getPost(req(`/api/v1/posts/${id}`), params({ id }))).status).toBe(404);
+    }
+    expect(getEntryWithBody).not.toHaveBeenCalled();
+    vi.mocked(getEntryWithBody).mockResolvedValueOnce({ ...entry, id: 2147483647, content: null, contentUpdatedAt: null });
+    expect((await getPost(req("/api/v1/posts/2147483647"), params({ id: "2147483647" }))).status).toBe(200);
     vi.mocked(getEntryWithBody).mockResolvedValueOnce(null);
     expect((await getPost(req("/api/v1/posts/8"), params({ id: "8" }))).status).toBe(404);
     vi.mocked(getEntryWithBody).mockResolvedValueOnce({ ...entry, botUsername: "gone", content: null, contentUpdatedAt: null });

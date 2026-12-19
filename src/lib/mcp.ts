@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { FeedsConfig } from "./config";
-import { feedResult, postDetailResult, postResult } from "./api";
+import { feedResult, MAX_ENTRY_ID, postDetailResult, postResult } from "./api";
 import { getEntriesPage, getEntryWithBody, searchEntries, type Db } from "./db";
 
 const MAX_RESULTS = 50;
@@ -90,7 +90,7 @@ export function createMcpServer({ db, config, domain }: McpDeps): McpServer {
     {
       title: "Get post",
       description: "Get one robot.villas post with the body its feed supplied (HTML, null when the feed had none).",
-      inputSchema: { id: z.number().int().min(1).describe("Post id from search_posts or get_feed_posts") },
+      inputSchema: { id: z.number().int().min(1).max(MAX_ENTRY_ID).describe("Post id from search_posts or get_feed_posts") },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ id }) => {

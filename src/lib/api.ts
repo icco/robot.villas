@@ -2,6 +2,8 @@ import type { FeedsConfig } from "./config";
 import { entryObjectUrl, type FeedEntry } from "./feed-entry";
 
 export const MAX_PAGE_SIZE = 100;
+/** `feed_entries.id` is a PostgreSQL integer. */
+export const MAX_ENTRY_ID = 2_147_483_647;
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_OFFSET = 10_000;
 const API_HEADERS = {

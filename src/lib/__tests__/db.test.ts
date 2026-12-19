@@ -10,6 +10,7 @@ import {
   refreshEntryPublishedDates,
   upsertEntryBodies,
   getEntryWithBody,
+  getEntriesForBots,
   getEntryByGuid,
   getAllEntries,
   getEntriesPage,
@@ -216,6 +217,19 @@ describeWithDb("database", () => {
       expect(await getEntryWithBody(db, without!)).toMatchObject({ id: without, content: null, contentUpdatedAt: null });
       await db.update(schema.feedEntries).set({ deletedAt: new Date() }).where(eq(schema.feedEntries.id, withBody!));
       expect(await getEntryWithBody(db, withBody!)).toBeNull();
+    });
+
+    it("lists only the given bots' live posts, filtered by tag or search", async () => {
+      await insertEntry(db, "bot_a", "a1", "https://example.com/a1", "Rust news", new Date("2026-01-03"), ["Rust"]);
+      await insertEntry(db, "bot_a", "a2", "https://example.com/a2", "Other", new Date("2026-01-02"), ["music"]);
+      await insertEntry(db, "bot_b", "b1", "https://example.com/b1", "Rust elsewhere", new Date("2026-01-04"), ["rust"]);
+      const titles = async (bots: string[], filter: { tag?: string; query?: string }, limit = 10, offset = 0) =>
+        (await getEntriesForBots(db, bots, filter, limit, offset)).map((e) => e.title);
+      expect(await titles(["bot_a"], {})).toEqual(["Rust news", "Other"]);
+      expect(await titles(["bot_a", "bot_b"], { tag: "RUST" })).toEqual(["Rust elsewhere", "Rust news"]);
+      expect(await titles(["bot_a", "bot_b"], { query: "rust" }, 1, 1)).toEqual(["Rust news"]);
+      expect(await titles(["bot_a"], { query: "50%_" })).toEqual([]);
+      expect(await titles([], {})).toEqual([]);
     });
 
     it("uses the first valid date for duplicate GUIDs", async () => {
