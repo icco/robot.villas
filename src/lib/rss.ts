@@ -368,8 +368,8 @@ function normalizeFeedItem(item: Parser.Item): FeedEntry {
 export function extractFeedContent(item: Parser.Item): string | null {
   const raw = item as Record<string, unknown>;
   for (const value of [raw["content:encoded"], raw.content, raw.summary]) {
-    const text = toFeedText(value).trim();
-    if (text) {
+    const text = toFeedText(value);
+    if (text.trim()) {
       return text.slice(0, MAX_CONTENT_LENGTH);
     }
   }

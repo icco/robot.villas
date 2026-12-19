@@ -141,6 +141,8 @@ describe("parseFeedXml", () => {
     expect(first.content).toBe("<p>Full</p>");
     expect(second.content).toBe("<p>Only description</p>");
     expect((await parseFeedXml(MINIMAL_RSS))[0].content).toBeUndefined();
+    const blank = SAMPLE_RSS.replace("<guid>guid-1</guid>", "<guid>guid-1</guid><description>  </description>");
+    expect((await parseFeedXml(blank))[0].content).toBeUndefined();
   });
 
   it("captures Atom content, falling back to summary", async () => {
@@ -148,6 +150,11 @@ describe("parseFeedXml", () => {
     expect((await parseFeedXml(withContent))[0].content).toBe("<p>Body</p>");
     const summaryOnly = ATOM_FEED.replace("<updated>", "<summary>Sum</summary><updated>");
     expect((await parseFeedXml(summaryOnly))[0].content).toBe("Sum");
+  });
+
+  it("keeps body whitespace", async () => {
+    const xml = SAMPLE_RSS.replace("<guid>guid-1</guid>", "<guid>guid-1</guid><description>    indented code\n</description>");
+    expect((await parseFeedXml(xml))[0].content).toBe("    indented code\n");
   });
 
   it("caps item bodies at MAX_CONTENT_LENGTH", async () => {
