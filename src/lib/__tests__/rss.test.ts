@@ -5,6 +5,7 @@ import {
   extractFeedCategories,
   FEED_USER_AGENT,
   fetchFeedWithHttpResult,
+  MAX_CONTENT_LENGTH,
   MAX_ITEMS_PER_POLL,
   MAX_RATE_LIMIT_BACKOFF_MS,
   normalizeTypography,
@@ -129,6 +130,29 @@ describe("parseFeedXml", () => {
     expect(entry.link).toBe("");
     expect(entry.publishedAt).toBeNull();
     expect(entry.feedCategories).toEqual([]);
+  });
+
+  it("captures item bodies, preferring content:encoded", async () => {
+    const xml = SAMPLE_RSS
+      .replace('<rss version="2.0">', '<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">')
+      .replace("<guid>guid-1</guid>", "<guid>guid-1</guid><description>Short</description><content:encoded><![CDATA[<p>Full</p>]]></content:encoded>")
+      .replace("<guid>guid-2</guid>", "<guid>guid-2</guid><description>&lt;p&gt;Only description&lt;/p&gt;</description>");
+    const [first, second] = await parseFeedXml(xml);
+    expect(first.content).toBe("<p>Full</p>");
+    expect(second.content).toBe("<p>Only description</p>");
+    expect((await parseFeedXml(MINIMAL_RSS))[0].content).toBeUndefined();
+  });
+
+  it("captures Atom content, falling back to summary", async () => {
+    const withContent = ATOM_FEED.replace("<updated>", '<summary>Sum</summary><content type="html">&lt;p&gt;Body&lt;/p&gt;</content><updated>');
+    expect((await parseFeedXml(withContent))[0].content).toBe("<p>Body</p>");
+    const summaryOnly = ATOM_FEED.replace("<updated>", "<summary>Sum</summary><updated>");
+    expect((await parseFeedXml(summaryOnly))[0].content).toBe("Sum");
+  });
+
+  it("caps item bodies at MAX_CONTENT_LENGTH", async () => {
+    const xml = SAMPLE_RSS.replace("<guid>guid-1</guid>", `<guid>guid-1</guid><description>${"a".repeat(MAX_CONTENT_LENGTH + 10)}</description>`);
+    expect((await parseFeedXml(xml))[0].content).toHaveLength(MAX_CONTENT_LENGTH);
   });
 
   it("collects only item.categories via extractFeedCategories", () => {

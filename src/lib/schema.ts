@@ -29,6 +29,15 @@ export const feedEntries = pgTable(
   ],
 );
 
+/** Latest body each feed served for an entry, kept after the item drops out of the feed. */
+export const feedEntryBodies = pgTable("feed_entry_bodies", {
+  entryId: integer("entry_id").primaryKey().references(() => feedEntries.id, { onDelete: "cascade" }),
+  /** HTML as the feed sent it, unsanitized. */
+  content: text().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+});
+
 export const actorKeypairs = pgTable("actor_keypairs", {
   botUsername: text("bot_username").primaryKey(),
   publicKey: jsonb("public_key").notNull(),

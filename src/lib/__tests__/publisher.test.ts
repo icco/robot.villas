@@ -5,6 +5,7 @@ vi.mock("../db", () => ({
   getExistingGuids: vi.fn(),
   hasCompletedPoll: vi.fn(),
   refreshEntryPublishedDates: vi.fn().mockResolvedValue(undefined),
+  upsertEntryBodies: vi.fn().mockResolvedValue(undefined),
   getFollowers: vi.fn(),
   getFollowerRecipients: vi.fn(),
   getAcceptedRelays: vi.fn(),
@@ -15,7 +16,7 @@ vi.mock("../hashtags", () => ({
   resolveHashtags: vi.fn().mockResolvedValue(["T1", "T2", "T3"]),
 }));
 
-import { getExistingGuids, hasCompletedPoll, getFollowers, getFollowerRecipients, getAcceptedRelays, refreshEntryPublishedDates } from "../db";
+import { getExistingGuids, hasCompletedPoll, getFollowers, getFollowerRecipients, getAcceptedRelays, refreshEntryPublishedDates, upsertEntryBodies } from "../db";
 import { storeEntryWithPublications } from "../publications";
 import { resolveHashtags } from "../hashtags";
 import {
@@ -542,6 +543,29 @@ describe("publishNewEntries dedup batching", () => {
     expect(mockInsertEntry).toHaveBeenCalledTimes(1);
     expect(result.stored).toBe(1);
     expect(result.skipped).toBe(1);
+  });
+
+  it("stores bodies for new and already-known entries", async () => {
+    mockGetExistingGuids.mockResolvedValue(new Set(["g2"]));
+    const withBodies: FeedEntry[] = [
+      { ...entries[0], content: "<p>one</p>" },
+      { ...entries[1], content: "<p>two</p>" },
+      entries[2],
+    ];
+
+    await publishNewEntries(
+      mockCtx,
+      {} as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+      "testbot",
+      "robot.villas",
+      withBodies,
+      testBotConfig,
+    );
+
+    expect(upsertEntryBodies).toHaveBeenCalledWith({}, "testbot", [
+      { guid: "g1", content: "<p>one</p>" },
+      { guid: "g2", content: "<p>two</p>" },
+    ]);
   });
 });
 

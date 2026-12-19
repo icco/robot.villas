@@ -176,6 +176,13 @@
       "when": 1793734877381,
       "tag": "0024_webmentions",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797672603494,
+      "tag": "0025_entry_bodies",
+      "breakpoints": true
     }
   ]
 }
