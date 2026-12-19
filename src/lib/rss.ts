@@ -61,7 +61,12 @@ export interface FeedEntry {
   publishedAt: Date | null;
   /** Category strings from RSS `<category>` / Atom `<category term>`. */
   feedCategories: string[];
+  /** Item body HTML as the feed sent it; absent when the item has none. */
+  content?: string;
 }
+
+/** Longest body kept per item; a 5 MB feed cap already bounds the total. */
+export const MAX_CONTENT_LENGTH = 1_000_000;
 
 /** Cached HTTP validators for conditional GET, as last seen on a 200 or 304. */
 export interface ConditionalGetState {
@@ -355,5 +360,18 @@ function normalizeFeedItem(item: Parser.Item): FeedEntry {
   const link = unwrapped ? unwrapped.link : itemLink;
   const parsedDate = item.isoDate ? new Date(item.isoDate) : null;
   const publishedAt = parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate : null;
-  return { guid, title, link, publishedAt, feedCategories: extractFeedCategories(item) };
+  const content = extractFeedContent(item);
+  return { guid, title, link, publishedAt, feedCategories: extractFeedCategories(item), ...(content && { content }) };
+}
+
+/** Prefers the full `content:encoded` body over RSS description / Atom content, then Atom summary. */
+export function extractFeedContent(item: Parser.Item): string | null {
+  const raw = item as Record<string, unknown>;
+  for (const value of [raw["content:encoded"], raw.content, raw.summary]) {
+    const text = toFeedText(value);
+    if (text.trim()) {
+      return text.slice(0, MAX_CONTENT_LENGTH);
+    }
+  }
+  return null;
 }

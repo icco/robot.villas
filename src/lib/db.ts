@@ -125,6 +125,38 @@ export async function refreshEntryPublishedDates(
   `);
 }
 
+/** Stores each live entry's latest feed body, by guid; unchanged bodies are left untouched. */
+export async function upsertEntryBodies(
+  db: DbExecutor,
+  botUsername: string,
+  bodies: ReadonlyArray<{ guid: string; content: string }>,
+): Promise<void> {
+  const latest = new Map<string, string>();
+  for (const { guid, content } of bodies) {
+    if (!latest.has(guid)) {
+      latest.set(guid, content);
+    }
+  }
+  if (latest.size === 0) {
+    return;
+  }
+  const values = sql.join([...latest].map(([guid, content]) => sql`(${guid}::text, ${content}::text)`), sql`, `);
+  await db.execute(sql`
+    INSERT INTO ${schema.feedEntryBodies} (entry_id, content)
+    SELECT entry.id, incoming.content
+    FROM (VALUES ${values}) AS incoming(guid, content)
+    JOIN ${schema.feedEntries} AS entry
+      ON entry.bot_username = ${botUsername}
+      AND entry.guid = incoming.guid
+      AND entry.deleted_at IS NULL
+    LEFT JOIN ${schema.feedEntryBodies} AS stored ON stored.entry_id = entry.id
+    WHERE stored.content IS DISTINCT FROM incoming.content
+    ON CONFLICT (entry_id) DO UPDATE
+      SET content = excluded.content, updated_at = now()
+      WHERE ${schema.feedEntryBodies}.content IS DISTINCT FROM excluded.content
+  `);
+}
+
 /**
  * Inserts a feed entry, or revives a soft-deleted one with the same guid, and
  * returns its id for Note URIs. Returns null when a live row has this guid.

@@ -5,7 +5,7 @@ import escapeHtml from "escape-html";
 import { getLogger } from "@logtape/logtape";
 import { partitionBlockedRecipients } from "./blocklist";
 import type { BotConfig } from "./config";
-import { getAcceptedRelays, getExistingGuids, getFollowerRecipients, hasCompletedPoll, refreshEntryPublishedDates, type Db } from "./db";
+import { getAcceptedRelays, getExistingGuids, getFollowerRecipients, hasCompletedPoll, refreshEntryPublishedDates, upsertEntryBodies, type Db } from "./db";
 import { storeEntryWithPublications } from "./publications";
 import { resolveHashtags } from "./hashtags";
 import type { FeedEntry } from "./rss";
@@ -242,6 +242,10 @@ export async function publishNewEntries(
       });
     }
   }
+
+  // After the loop so new entries exist; covers known guids too, which backfills and tracks edits.
+  await upsertEntryBodies(db, botUsername, truncatedEntries.flatMap(({ entry, guid }) =>
+    entry.content ? [{ guid, content: entry.content }] : []));
 
   return { stored, skipped, deferred };
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import postgres from "postgres";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import {
   createDb,
   migrate,
@@ -8,6 +8,7 @@ import {
   hasEntry,
   getExistingGuids,
   refreshEntryPublishedDates,
+  upsertEntryBodies,
   getEntryByGuid,
   getAllEntries,
   getEntriesPage,
@@ -175,6 +176,35 @@ describeWithDb("database", () => {
       expect(deleted[0].publishedAt).toEqual(original);
       expect(deleted[0].deletedAt).not.toBeNull();
       expect(await hasEntry(db, "testbot", "unknown")).toBe(false);
+    });
+
+    it("stores, updates, and keeps entry bodies only for live entries", async () => {
+      const id = await insertEntry(db, "testbot", "with-body", "https://example.com/a", "A", null, []);
+      await insertEntry(db, "testbot", "deleted", "https://example.com/d", "D", null, []);
+      await db.update(schema.feedEntries).set({ deletedAt: new Date() })
+        .where(inArray(schema.feedEntries.guid, ["deleted"]));
+      const bodyOf = async (entryId: number) =>
+        (await db.select().from(schema.feedEntryBodies).where(inArray(schema.feedEntryBodies.entryId, [entryId])))[0];
+
+      await upsertEntryBodies(db, "testbot", [
+        { guid: "with-body", content: "<p>v1</p>" },
+        { guid: "with-body", content: "<p>ignored repeat</p>" },
+        { guid: "deleted", content: "<p>gone</p>" },
+        { guid: "unknown", content: "<p>none</p>" },
+      ]);
+      const first = await bodyOf(id!);
+      expect(first.content).toBe("<p>v1</p>");
+      const stored = await db.select({ guid: schema.feedEntries.guid }).from(schema.feedEntryBodies)
+        .innerJoin(schema.feedEntries, eq(schema.feedEntries.id, schema.feedEntryBodies.entryId))
+        .where(inArray(schema.feedEntries.botUsername, TEST_BOTS));
+      expect(stored).toEqual([{ guid: "with-body" }]);
+
+      await upsertEntryBodies(db, "testbot", [{ guid: "with-body", content: "<p>v1</p>" }]);
+      expect((await bodyOf(id!)).updatedAt).toEqual(first.updatedAt);
+      await upsertEntryBodies(db, "testbot", [{ guid: "with-body", content: "<p>v2</p>" }]);
+      expect((await bodyOf(id!)).content).toBe("<p>v2</p>");
+      await upsertEntryBodies(db, "bot_a", [{ guid: "with-body", content: "<p>other bot</p>" }]);
+      expect((await bodyOf(id!)).content).toBe("<p>v2</p>");
     });
 
     it("uses the first valid date for duplicate GUIDs", async () => {
