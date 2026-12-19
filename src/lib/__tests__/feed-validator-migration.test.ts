@@ -5,11 +5,14 @@ import postgres from "postgres";
 const DATABASE_URL = process.env.DATABASE_URL;
 const describeWithDb = DATABASE_URL ? describe : describe.skip;
 
-describeWithDb("feed validator reset migration", () => {
+describeWithDb.each([
+  "drizzle/0023_reset_feed_validators.sql",
+  "drizzle/0026_refetch_feeds_for_bodies.sql",
+])("feed validator reset migration %s", (file) => {
   it("clears existing validators without changing feed status or retry deadlines", async () => {
     const client = postgres(DATABASE_URL!);
     try {
-      const migration = await readFile("drizzle/0023_reset_feed_validators.sql", "utf8");
+      const migration = await readFile(file, "utf8");
       await client.begin(async (tx) => {
         await tx`CREATE TEMPORARY TABLE feed_poll_status (
           bot_username text PRIMARY KEY,
