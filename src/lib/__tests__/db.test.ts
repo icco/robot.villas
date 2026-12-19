@@ -9,6 +9,7 @@ import {
   getExistingGuids,
   refreshEntryPublishedDates,
   upsertEntryBodies,
+  getEntryWithBody,
   getEntryByGuid,
   getAllEntries,
   getEntriesPage,
@@ -205,6 +206,16 @@ describeWithDb("database", () => {
       expect((await bodyOf(id!)).content).toBe("<p>v2</p>");
       await upsertEntryBodies(db, "bot_a", [{ guid: "with-body", content: "<p>other bot</p>" }]);
       expect((await bodyOf(id!)).content).toBe("<p>v2</p>");
+    });
+
+    it("reads a live entry with its body", async () => {
+      const withBody = await insertEntry(db, "testbot", "a", "https://example.com/a", "A", null, ["x"]);
+      const without = await insertEntry(db, "testbot", "b", "https://example.com/b", "B", null, []);
+      await upsertEntryBodies(db, "testbot", [{ guid: "a", content: "<p>a</p>" }]);
+      expect(await getEntryWithBody(db, withBody!)).toMatchObject({ id: withBody, botUsername: "testbot", hashtags: ["x"], content: "<p>a</p>" });
+      expect(await getEntryWithBody(db, without!)).toMatchObject({ id: without, content: null, contentUpdatedAt: null });
+      await db.update(schema.feedEntries).set({ deletedAt: new Date() }).where(eq(schema.feedEntries.id, withBody!));
+      expect(await getEntryWithBody(db, withBody!)).toBeNull();
     });
 
     it("uses the first valid date for duplicate GUIDs", async () => {

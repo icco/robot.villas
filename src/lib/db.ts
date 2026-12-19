@@ -332,6 +332,24 @@ export async function getEntryById(
   return rows[0] ?? null;
 }
 
+/** A live entry with its stored feed body (null when none was captured). */
+export async function getEntryWithBody(db: Db, entryId: number): Promise<(FeedEntry & {
+  content: string | null;
+  contentUpdatedAt: Date | null;
+}) | null> {
+  const rows = await db
+    .select({
+      ...TAG_ENTRY_FIELDS,
+      content: schema.feedEntryBodies.content,
+      contentUpdatedAt: schema.feedEntryBodies.updatedAt,
+    })
+    .from(schema.feedEntries)
+    .leftJoin(schema.feedEntryBodies, eq(schema.feedEntryBodies.entryId, schema.feedEntries.id))
+    .where(and(eq(schema.feedEntries.id, entryId), isNull(schema.feedEntries.deletedAt)))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 /** Includes soft-deleted rows so object requests can answer 410 instead of 404. */
 export async function getEntryForDispatch(db: Db, botUsername: string, entryId: number) {
   const rows = await db.select().from(schema.feedEntries)

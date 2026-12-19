@@ -1,8 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { FeedsConfig } from "./config";
-import { getEntriesPage, searchEntries, type Db } from "./db";
-import { entryObjectUrl, type FeedEntry } from "./feed-entry";
+import { feedResult, postDetailResult, postResult } from "./api";
+import { getEntriesPage, getEntryWithBody, searchEntries, type Db } from "./db";
 
 const MAX_RESULTS = 50;
 
@@ -10,32 +10,6 @@ interface McpDeps {
   db: Db;
   config: FeedsConfig;
   domain: string;
-}
-
-function feedResult(domain: string, username: string, bot: FeedsConfig["bots"][string]) {
-  return {
-    username,
-    handle: `@${username}@${domain}`,
-    profile_url: `https://${domain}/bot/${username}`,
-    display_name: bot.display_name,
-    summary: bot.summary,
-    feed_url: bot.feed_url,
-    homepage_url: bot.homepage_url,
-    default_hashtags: bot.default_hashtags ?? [],
-  };
-}
-
-function postResult(domain: string, entry: FeedEntry) {
-  return {
-    title: entry.title,
-    url: entry.url,
-    bot: entry.botUsername,
-    fediverse_url: entryObjectUrl(domain, entry.botUsername, entry.id),
-    published_at: entry.publishedAt?.toISOString() ?? null,
-    hashtags: entry.hashtags,
-    likes: entry.likeCount,
-    boosts: entry.boostCount,
-  };
 }
 
 function json(value: unknown) {
@@ -108,6 +82,23 @@ export function createMcpServer({ db, config, domain }: McpDeps): McpServer {
       }
       const entries = await getEntriesPage(db, bot, limit, 0);
       return json({ feed: feedResult(domain, bot, config_), posts: entries.map((e) => postResult(domain, e)) });
+    },
+  );
+
+  server.registerTool(
+    "get_post",
+    {
+      title: "Get post",
+      description: "Get one robot.villas post with the body its feed supplied (HTML, null when the feed had none).",
+      inputSchema: { id: z.number().int().min(1).describe("Post id from search_posts or get_feed_posts") },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ id }) => {
+      const entry = await getEntryWithBody(db, id);
+      if (!entry || !Object.hasOwn(config.bots, entry.botUsername)) {
+        return { ...json({ error: `Unknown post: ${id}` }), isError: true };
+      }
+      return json(postDetailResult(domain, entry));
     },
   );
 
