@@ -75,7 +75,7 @@ DATABASE_URL=postgres://localhost/robot_villas DOMAIN=localhost pnpm dev
 - `/stats`: bot, post, and follower counts
 - `/status`: feed health, publishing backlog, relays, follows, and inbox results
 - `/mcp`: read-only, authless [MCP](https://modelcontextprotocol.io/) server (Streamable HTTP) with `search_feeds`, `search_posts`, `get_feed_posts`, and `get_post` tools
-- `/api/v1`: read-only, authless JSON API: `bots`, `bots/name`, `bots/name/posts`, `posts` (`tag` or `q` to filter), and `posts/id`, which includes the feed's HTML body unsanitized. Lists take `limit` (1-100) and `offset` and return a `next` path.
+- `/api/v1`: read-only, authless JSON API: `bots`, `bots/name`, `bots/name/posts`, `posts` (`tag` or `q` to filter), and `posts/id`, which includes the feed's HTML body unsanitized. Post lists take `limit` (1-100) and `offset` and return a `next` path; `bots` returns every bot.
 - `/healthcheck` (liveness) and `/readyz` (database reachable)
 - ActivityPub, WebFinger, and NodeInfo are served by [Fedify](https://fedify.dev/) through `src/proxy.ts`
 
