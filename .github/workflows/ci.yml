@@ -26,7 +26,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - uses: mikefarah/yq@f2944b823f84906a127dbd29e4c2a3e60c4e550e # v4.54.3
+      - uses: mikefarah/yq@c445872bc57a912fb752f753abb620fd249f8f09 # v4.55.1
       - run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.GITHUB_TOKEN }}" >> .npmrc
       - run: pnpm install --frozen-lockfile
       - run: git checkout -- .npmrc
