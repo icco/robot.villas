@@ -184,7 +184,6 @@ settings:
 overrides:
   '@opentelemetry/sdk-metrics': ^2.10.0
   esbuild: ^0.28.0
-  sharp: ^0.35.3
 
 importers:
 
@@ -326,9 +325,6 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)
-      postcss:
-        specifier: ^8.5.35
-        version: 8.5.35
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
