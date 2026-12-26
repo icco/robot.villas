@@ -187,8 +187,8 @@ importers:
         specifier: ^3.12.0
         version: 3.12.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.2.0)(zod@4.6.7))
       '@icco/react-common':
-        specifier: ^2026.11225.1
-        version: 2026.11225.1(@types/react@19.3.4)(jsdom@31.3.0(@noble/hashes@1.8.0))(next@16.5.1(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+        specifier: ^2026.11226.1
+        version: 2026.11226.1(@types/react@19.3.4)(jsdom@31.3.0(@noble/hashes@1.8.0))(next@16.5.1(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
       '@js-temporal/polyfill':
         specifier: ^0.5.1
         version: 0.5.1
@@ -657,8 +657,8 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@icco/react-common@2026.11225.1':
-    resolution: {integrity: sha512-Nf4jt53wvHJQE2u+3sUg11G/oxTRj1dBGKhXA0JimmvGceYpgEm2+SF9JC+cQ2VbaeFWofbTz15iWXjwItcC8Q==, tarball: https://npm.pkg.github.com/download/@icco/react-common/2026.11225.1/f59669a3b3a98b72c0bd16dbed2de66086d6d29c}
+  '@icco/react-common@2026.11226.1':
+    resolution: {integrity: sha512-GLrzhO7kqaqsXSYMmGmcoP1pMxFHpef0N+vtY7PkTpw8NqOR9VxTlrtdOxKycU8pt1T76VNjaYYmIg83rREQlg==, tarball: https://npm.pkg.github.com/download/@icco/react-common/2026.11226.1/49832469fbc33751dfc0d779cecdb94df095311b}
     peerDependencies:
       jsdom: '>=20.0.0'
       next: '>=16.0.0'
@@ -3252,7 +3252,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@icco/react-common@2026.11225.1(@types/react@19.3.4)(jsdom@31.3.0(@noble/hashes@1.8.0))(next@16.5.1(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)':
+  '@icco/react-common@2026.11226.1(@types/react@19.3.4)(jsdom@31.3.0(@noble/hashes@1.8.0))(next@16.5.1(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)':
     dependencies:
       '@wrksz/themes': 2.1.2(next@16.5.1(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
       jsdom: 31.3.0(@noble/hashes@1.8.0)
