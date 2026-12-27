@@ -4,6 +4,10 @@ plugins:
   - - '@semantic-release/commit-analyzer'
     - releaseRules:
         - breaking: true
+          scope: null
+          release: major
+        - breaking: true
+          scope: '!no-release'
           release: major
         - revert: true
           release: patch
@@ -45,6 +49,8 @@ plugins:
             section: Continuous Integration
           - type: chore
             section: Miscellaneous Chores
+          - type: ""
+            section: Other Changes
   - '@semantic-release/changelog'
   - - '@semantic-release/npm'
     - npmPublish: false
