@@ -4,10 +4,6 @@ plugins:
   - - '@semantic-release/commit-analyzer'
     - releaseRules:
         - breaking: true
-          scope: null
-          release: major
-        - breaking: true
-          scope: '!no-release'
           release: major
         - revert: true
           release: patch
