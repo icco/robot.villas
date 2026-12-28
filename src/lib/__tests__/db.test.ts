@@ -15,6 +15,7 @@ import {
   getAllEntries,
   getEntriesPage,
   getEntriesByTag,
+  countEntriesByTag,
   insertEntry,
   countEntriesForBots,
   getTagsPage,
@@ -283,6 +284,20 @@ describeWithDb("database", () => {
         }
         expect(collected).toEqual(expected);
       }
+    });
+
+    it("matches whole hashtags in any case and skips deleted posts", async () => {
+      const add = (guid: string, hashtags: string[]) =>
+        insertEntry(db, "testbot", guid, `https://example.com/${guid}`, guid, new Date(), hashtags);
+      const upper = await add("tag-upper", ["Other", "ZZTagFixture"]);
+      const lower = await add("tag-lower", ["zztagfixture"]);
+      await add("tag-longer", ["ZZTagFixtureLonger"]);
+      const deleted = await add("tag-deleted", ["ZZTagFixture"]);
+      await db.update(schema.feedEntries).set({ deletedAt: new Date() }).where(eq(schema.feedEntries.id, deleted!));
+
+      const found = await getEntriesByTag(db, "zzTAGfixture", 10, 0);
+      expect(found.map((entry) => entry.id).sort()).toEqual([upper, lower].sort());
+      expect(await countEntriesByTag(db, "zzTAGfixture")).toBe(2);
     });
 
     it("inserts and detects entries", async () => {

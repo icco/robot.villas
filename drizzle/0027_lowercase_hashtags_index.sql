@@ -1,0 +1,2 @@
+DROP INDEX "feed_entries_hashtags_gin_idx";--> statement-breakpoint
+CREATE INDEX "feed_entries_hashtags_lower_idx" ON "feed_entries" USING gin ((lower("hashtags"::text)::jsonb)) WHERE "feed_entries"."deleted_at" IS NULL;
