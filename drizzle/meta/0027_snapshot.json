@@ -1,5 +1,5 @@
 {
-  "id": "39045181-1a03-4734-8123-e90c2129548c",
+  "id": "7d18ca60-6985-467a-823c-fe798d32979d",
   "prevId": "9beea299-74c0-40a5-82c2-cf46de86c455",
   "version": "7",
   "dialect": "postgresql",
@@ -173,6 +173,22 @@
         }
       },
       "indexes": {
+        "feed_entries_hashtags_gin_idx": {
+          "name": "feed_entries_hashtags_gin_idx",
+          "columns": [
+            {
+              "expression": "hashtags",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"feed_entries\".\"deleted_at\" IS NULL",
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        },
         "feed_entries_hashtags_lower_idx": {
           "name": "feed_entries_hashtags_lower_idx",
           "columns": [
