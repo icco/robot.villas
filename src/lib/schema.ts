@@ -21,7 +21,8 @@ export const feedEntries = pgTable(
   },
   (t) => [
     unique().on(t.botUsername, t.guid),
-    index("feed_entries_hashtags_gin_idx").using("gin", t.hashtags).where(sql`${t.deletedAt} IS NULL`),
+    // Must match tagFilter in db.ts, or tag pages scan every post.
+    index("feed_entries_hashtags_lower_idx").using("gin", sql`(lower(${t.hashtags}::text)::jsonb)`).where(sql`${t.deletedAt} IS NULL`),
     // Partial index for chronological pagination across all non-deleted posts
     index("feed_entries_published_at_idx")
       .on(sql`coalesce(${t.publishedAt}, ${t.createdAt}) desc`, t.id.desc().nullsFirst())

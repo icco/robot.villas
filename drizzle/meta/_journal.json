@@ -190,6 +190,20 @@
       "when": 1797691411023,
       "tag": "0026_refetch_feeds_for_bodies",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798470475011,
+      "tag": "0027_lowercase_hashtags_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798470475317,
+      "tag": "0028_drop_exact_hashtags_index",
+      "breakpoints": true
     }
   ]
 }

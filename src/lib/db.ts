@@ -426,17 +426,9 @@ const TAG_ENTRY_FIELDS = {
   hashtags: schema.feedEntries.hashtags,
 };
 
-/**
- * Case-insensitive tag match using a JSONB array-element scan.
- * Normalises both stored tags and the query to lower-case so
- * "#Synthesizers" and "#synthesizers" resolve to the same page.
- */
+/** Case-insensitive tag match. The left side must match feed_entries_hashtags_lower_idx for Postgres to use it. */
 function tagFilter(tag: string) {
-  return sql`EXISTS (
-    SELECT 1
-    FROM jsonb_array_elements_text(${schema.feedEntries.hashtags}) AS t(v)
-    WHERE lower(t.v) = lower(${tag})
-  )`;
+  return sql`lower(${schema.feedEntries.hashtags}::text)::jsonb @> jsonb_build_array(lower(${tag}::text))`;
 }
 
 export async function getEntriesByTag(
@@ -449,7 +441,8 @@ export async function getEntriesByTag(
     .select(TAG_ENTRY_FIELDS)
     .from(schema.feedEntries)
     .where(and(tagFilter(tag), isNull(schema.feedEntries.deletedAt)))
-    .orderBy(...ENTRY_ORDER)
+    // Same order as ENTRY_ORDER, but unindexable: Postgres overestimates tag matches and would walk every post by date.
+    .orderBy(desc(sql`coalesce(${schema.feedEntries.publishedAt}, ${schema.feedEntries.createdAt}) + interval '0'`), desc(schema.feedEntries.id))
     .limit(limit)
     .offset(offset);
 }

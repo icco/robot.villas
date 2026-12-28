@@ -1,0 +1,1 @@
+DROP INDEX "feed_entries_hashtags_gin_idx";
