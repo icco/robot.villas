@@ -1,3 +1,14 @@
+## [1.0.1](https://github.com/icco/robot.villas/compare/v1.0.0...v1.0.1) (2026-12-29)
+
+### Bug Fixes
+
+* **db:** index lowercase hashtags for tag pages ([#339](https://github.com/icco/robot.villas/issues/339)) ([8624fb9](https://github.com/icco/robot.villas/commit/8624fb94d8666262a189e6ac64ae5daca3dec0ea))
+
+### Miscellaneous Chores
+
+* **deps:** pnpm update ([a384d26](https://github.com/icco/robot.villas/commit/a384d262b8c22ef6221957276bf1550ad2c34bad))
+* redeploy ([6c5b6f9](https://github.com/icco/robot.villas/commit/6c5b6f9552f7ba5dd2069c688535bfe92e2224e2))
+
 ## 1.0.0 (2026-12-28)
 
 ### Features
