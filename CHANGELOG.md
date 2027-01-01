@@ -1,3 +1,10 @@
+## [1.0.4](https://github.com/icco/robot.villas/compare/v1.0.3...v1.0.4) (2027-01-01)
+
+### Miscellaneous Chores
+
+* **deps:** pnpm update ([307905f](https://github.com/icco/robot.villas/commit/307905fc0033f71dc5d134c79efbb2b9a367b439))
+* redeploy ([e20d335](https://github.com/icco/robot.villas/commit/e20d335e53e3bdec14ae35f9c0e49d688da0ca31))
+
 ## [1.0.3](https://github.com/icco/robot.villas/compare/v1.0.2...v1.0.3) (2026-12-31)
 
 ### Miscellaneous Chores
